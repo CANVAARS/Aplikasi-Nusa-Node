@@ -105,5 +105,5 @@ jobs:
           # akhiran -KODE dipakai aplikasi untuk cek update, jangan dihapus
           gh release create "v$VERSION_NAME-$VERSION_CODE" out/NusaNode-arm64.apk \
             --target "$GITHUB_SHA" --latest \
-            --title "Nusa Node v$VERSION_NAME (build $VERSION_CODE)" \
+            --title "Nusa Node v$VERSION_NAME" \
             --notes "$CATATAN"
