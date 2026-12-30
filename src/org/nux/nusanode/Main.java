@@ -21,13 +21,16 @@ public class Main extends Activity {
       else msg("Cadangan dibatalkan, tidak ada file yang disimpan.");
       f.delete(); }}).start(); }
   int build(){ try{ return getPackageManager().getPackageInfo(getPackageName(),0).versionCode; }catch(Exception e){ return 0; } }
+  /* "v1.2.3" -> 10203, rumus yang sama dengan versionCode di workflow */
+  static int kode(String tag){ String[] p=tag.replaceFirst("^[vV]","").split("-")[0].split("\\."); int k=0;
+    for(int i=0;i<3;i++) k=k*100+(i<p.length?Integer.parseInt(p[i]):0); return k; }
   void checkUpdate(final boolean manual){ new Thread(new Runnable(){public void run(){
     try{ BufferedReader a=new BufferedReader(new InputStreamReader(getAssets().open("repo.txt"))); String repo=a.readLine().trim(); a.close();
       java.net.HttpURLConnection h=(java.net.HttpURLConnection)new java.net.URL("https://api.github.com/repos/"+repo+"/releases/latest").openConnection();
       h.setConnectTimeout(15000); h.setReadTimeout(15000); h.setRequestProperty("User-Agent","NusaNode");
       if(h.getResponseCode()!=200) throw new IOException("GitHub HTTP "+h.getResponseCode());
       JSONObject j=new JSONObject(Node.read(h.getInputStream())); final String tag=j.getString("tag_name");
-      int latest=Integer.parseInt(tag.substring(tag.lastIndexOf('-')+1)); String url="";
+      int latest=kode(tag); String url="";
       JSONArray as=j.getJSONArray("assets"); for(int i=0;i<as.length();i++){ String u=as.getJSONObject(i).getString("browser_download_url"); if(u.endsWith(".apk")) url=u; }
       if(latest<=build()||!url.startsWith("https://github.com/")){ if(manual) msg("Aplikasi sudah versi terbaru"); return; }
       final String link=url;
@@ -38,7 +41,7 @@ public class Main extends Activity {
           .setNegativeButton("Nanti",null).show(); }});
     }catch(Exception e){ if(manual) msg("Gagal cek update: "+e.getMessage()); } }}).start(); }
   class Bridge {
-    @JavascriptInterface public String version(){ try{ return "Versi "+getPackageManager().getPackageInfo(getPackageName(),0).versionName+" (build "+build()+")"; }catch(Exception e){ return ""; } }
+    @JavascriptInterface public String version(){ try{ return "Versi "+getPackageManager().getPackageInfo(getPackageName(),0).versionName; }catch(Exception e){ return ""; } }
     @JavascriptInterface public void update(){ checkUpdate(true); }
     @JavascriptInterface public void cli(final int id,final String json){ new Thread(new Runnable(){public void run(){
       try{ JSONArray a=new JSONArray(json); String[] x=new String[a.length()]; for(int i=0;i<x.length;i++) x[i]=a.getString(i);
