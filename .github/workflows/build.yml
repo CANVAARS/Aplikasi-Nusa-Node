@@ -1,0 +1,24 @@
+name: Rilis Nusa Node
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build dan tanda tangani APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          export PATH="$PATH:$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)"
+          export ANDROID_JAR="$(ls -d $ANDROID_HOME/platforms/android-* | sort -V | tail -1)/android.jar"
+          export KEYSTORE="$RUNNER_TEMP/key.jks"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
+          VERSION_CODE=$((GITHUB_RUN_NUMBER+1)) REPO="$GITHUB_REPOSITORY" sh build.sh
+          echo "CODE=$((GITHUB_RUN_NUMBER+1))" >> "$GITHUB_ENV"
+      - name: Buat release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.0-$CODE" out/NusaNode-arm64.apk --title "Nusa Node v1.0 (build $CODE)" --notes "Pasang menimpa aplikasi lama."
