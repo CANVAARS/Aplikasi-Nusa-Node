@@ -1,24 +1,109 @@
 name: Rilis Nusa Node
-on: workflow_dispatch
+
+on:
+  workflow_dispatch:
+    inputs:
+      versi:
+        description: "Nomor versi, contoh 1.1 atau 1.2.3"
+        required: true
+        default: "1.0"
+        type: string
+      catatan:
+        description: "Catatan rilis"
+        required: false
+        default: "Pasang menimpa aplikasi lama."
+        type: string
+
 permissions:
   contents: write
+
+concurrency:
+  group: rilis
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Build dan tanda tangani APK
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Periksa berkas, secret, dan versi
+        shell: bash
         env:
+          VERSI: ${{ inputs.versi }}
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          export PATH="$PATH:$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)"
-          export ANDROID_JAR="$(ls -d $ANDROID_HOME/platforms/android-* | sort -V | tail -1)/android.jar"
-          export KEYSTORE="$RUNNER_TEMP/key.jks"
-          echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
-          VERSION_CODE=$((GITHUB_RUN_NUMBER+1)) REPO="$GITHUB_REPOSITORY" sh build.sh
-          echo "CODE=$((GITHUB_RUN_NUMBER+1))" >> "$GITHUB_ENV"
+          set -euo pipefail
+          gagal() { echo "::error::$1"; exit 1; }
+
+          for f in build.sh AndroidManifest.xml assets/index.html res/values/styles.xml src/org/nux/nusanode/Main.java; do
+            [ -f "$f" ] || gagal "Berkas $f tidak ada di repo"
+          done
+          for f in lib/arm64-v8a/libnusacoind.so lib/arm64-v8a/libnusacoincli.so; do
+            [ -f "$f" ] && [ "$(stat -c %s "$f")" -gt 1000000 ] || gagal "$f tidak ada atau tidak utuh, unggah ulang"
+          done
+
+          VERSI="${VERSI#[vV]}"
+          [[ "$VERSI" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || gagal "Versi harus berbentuk 1.1 atau 1.2.3"
+
+          [ -n "$KEYSTORE_BASE64" ] || gagal "Secret KEYSTORE_BASE64 belum diisi"
+          [ -n "$KEYSTORE_PASSWORD" ] || gagal "Secret KEYSTORE_PASSWORD belum diisi"
+          KEYSTORE="$RUNNER_TEMP/key.jks"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$KEYSTORE" || gagal "KEYSTORE_BASE64 bukan base64 yang benar"
+          keytool -list -keystore "$KEYSTORE" -storepass:env KEYSTORE_PASSWORD >/dev/null || gagal "Keystore tidak bisa dibuka, cek KEYSTORE_PASSWORD dan isi KEYSTORE_BASE64"
+
+          # kode versi harus selalu naik agar bisa dipasang menimpa
+          TAGS="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')"
+          TERAKHIR="$(printf '%s\n' "$TAGS" | sed -n 's/.*-\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)"
+          CODE=$((GITHUB_RUN_NUMBER + 1))
+          if [ -n "$TERAKHIR" ] && [ "$TERAKHIR" -ge "$CODE" ]; then CODE=$((TERAKHIR + 1)); fi
+
+          {
+            echo "VERSION_NAME=$VERSI"
+            echo "VERSION_CODE=$CODE"
+            echo "KEYSTORE=$KEYSTORE"
+          } >> "$GITHUB_ENV"
+
+      - name: Build dan tanda tangani APK
+        shell: bash
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          # sidik jari kunci APK v1.0; ganti hanya jika sengaja ganti kunci
+          SIDIK_KUNCI: 713bcc9d486c58b0499e0ca657f7d7d43be6cb72b2cb5c3b223149fb0ac0b99f
+        run: |
+          set -euo pipefail
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          export PATH="$BT:$PATH"
+          # pakai android-34 bila ada; jika tidak, platform stabil terbaru
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          if [ ! -f "$ANDROID_JAR" ]; then
+            ANDROID_JAR="$(ls "$ANDROID_HOME"/platforms/*/android.jar | grep -E 'android-[0-9]+/' | sort -V | tail -1)"
+          fi
+          export ANDROID_JAR REPO="$GITHUB_REPOSITORY"
+          echo "build-tools: $BT"
+          echo "android.jar: $ANDROID_JAR"
+          sh build.sh
+          if ! apksigner verify --print-certs out/NusaNode-arm64.apk | grep -qi "$SIDIK_KUNCI"; then
+            echo "::error::Keystore berbeda dengan APK lama, hasilnya tidak bisa dipasang menimpa"
+            exit 1
+          fi
+
       - name: Buat release
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v1.0-$CODE" out/NusaNode-arm64.apk --title "Nusa Node v1.0 (build $CODE)" --notes "Pasang menimpa aplikasi lama."
+          CATATAN: ${{ inputs.catatan }}
+        run: |
+          set -euo pipefail
+          # akhiran -KODE dipakai aplikasi untuk cek update, jangan dihapus
+          gh release create "v$VERSION_NAME-$VERSION_CODE" out/NusaNode-arm64.apk \
+            --target "$GITHUB_SHA" --latest \
+            --title "Nusa Node v$VERSION_NAME (build $VERSION_CODE)" \
+            --notes "$CATATAN"
