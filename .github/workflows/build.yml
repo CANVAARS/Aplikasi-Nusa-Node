@@ -4,9 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       versi:
-        description: "Nomor versi, contoh 1.1 atau 1.2.3"
+        description: "Versi baru, harus lebih tinggi dari rilis terakhir (contoh 1.1)"
         required: true
-        default: "1.0"
         type: string
       catatan:
         description: "Catatan rilis"
@@ -51,7 +50,7 @@ jobs:
           done
 
           VERSI="${VERSI#[vV]}"
-          [[ "$VERSI" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || gagal "Versi harus berbentuk 1.1 atau 1.2.3"
+          [[ "$VERSI" =~ ^[0-9]{1,3}(\.[0-9]{1,2}){1,2}$ ]] || gagal "Versi harus berbentuk 1.1 atau 1.2.3 (angka setelah titik maksimal 99)"
 
           [ -n "$KEYSTORE_BASE64" ] || gagal "Secret KEYSTORE_BASE64 belum diisi"
           [ -n "$KEYSTORE_PASSWORD" ] || gagal "Secret KEYSTORE_PASSWORD belum diisi"
@@ -59,11 +58,15 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > "$KEYSTORE" || gagal "KEYSTORE_BASE64 bukan base64 yang benar"
           keytool -list -keystore "$KEYSTORE" -storepass:env KEYSTORE_PASSWORD >/dev/null || gagal "Keystore tidak bisa dibuka, cek KEYSTORE_PASSWORD dan isi KEYSTORE_BASE64"
 
-          # kode versi harus selalu naik agar bisa dipasang menimpa
+          # 1.2.3 -> 10203, sama dengan rumus di Main.java
+          kode() { local a b c; IFS=. read -r a b c <<< "$1"; echo $((10#$a * 10000 + 10#${b:-0} * 100 + 10#${c:-0})); }
+          CODE="$(kode "$VERSI")"
           TAGS="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')"
-          TERAKHIR="$(printf '%s\n' "$TAGS" | sed -n 's/.*-\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)"
-          CODE=$((GITHUB_RUN_NUMBER + 1))
-          if [ -n "$TERAKHIR" ] && [ "$TERAKHIR" -ge "$CODE" ]; then CODE=$((TERAKHIR + 1)); fi
+          for t in $TAGS; do
+            v="${t#v}"; v="${v%%-*}"
+            [[ "$v" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || continue
+            [ "$CODE" -gt "$(kode "$v")" ] || gagal "Versi $VERSI harus lebih tinggi dari rilis $t"
+          done
 
           {
             echo "VERSION_NAME=$VERSI"
@@ -102,8 +105,7 @@ jobs:
           CATATAN: ${{ inputs.catatan }}
         run: |
           set -euo pipefail
-          # akhiran -KODE dipakai aplikasi untuk cek update, jangan dihapus
-          gh release create "v$VERSION_NAME-$VERSION_CODE" out/NusaNode-arm64.apk \
+          gh release create "v$VERSION_NAME" out/NusaNode-arm64.apk \
             --target "$GITHUB_SHA" --latest \
             --title "Nusa Node v$VERSION_NAME" \
             --notes "$CATATAN"
