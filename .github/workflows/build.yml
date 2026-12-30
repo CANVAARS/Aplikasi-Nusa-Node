@@ -105,7 +105,9 @@ jobs:
           CATATAN: ${{ inputs.catatan }}
         run: |
           set -euo pipefail
-          gh release create "v$VERSION_NAME" out/NusaNode-arm64.apk \
+          APK="out/NusaNode-arm64-v$VERSION_NAME.apk"
+          cp out/NusaNode-arm64.apk "$APK"
+          gh release create "v$VERSION_NAME" "$APK" \
             --target "$GITHUB_SHA" --latest \
             --title "Nusa Node v$VERSION_NAME" \
             --notes "$CATATAN"
