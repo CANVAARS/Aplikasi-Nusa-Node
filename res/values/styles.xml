@@ -1,0 +1,2 @@
+<resources><style name="Hijau" parent="@android:style/Theme.Material.Light.NoActionBar">
+<item name="android:statusBarColor">#0b6b07</item><item name="android:navigationBarColor">#0b6b07</item><item name="android:colorAccent">#128a0c</item></style></resources>
