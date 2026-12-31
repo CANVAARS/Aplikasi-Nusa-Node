@@ -54,7 +54,7 @@ var n=0,q={},busy=false;
 function $(i){return document.getElementById(i)}
 var L=N.get('lang')||'id',D=N.get('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
 function T(i,e){return L=='en'?e:i}
-var EN=[['Klaim bisa mulai','Claim available from'],['Saldo klaim belum','Claim balance below'],['Belum ada data dari server','No data from server yet'],['Server klaim atau alamat belum diatur','Claim server or address not set'],['Server klaim belum diatur','Claim server not set'],['Server tidak bisa dihubungi','Cannot reach server'],['Tanda tangan salah','Invalid signature'],['Satu node per jaringan/IP','One node per network/IP'],['Batas airdrop harian habis','Daily airdrop limit reached'],['Gagal kirim, kolam mungkin kosong','Send failed, pool may be empty'],['Node belum tersinkron','Node not synced'],['menit lagi','minutes left'],['Tunggu','Wait']];
+var EN=[['Klaim bisa mulai','Claim available from'],['Saldo klaim belum','Claim balance below'],['Belum ada data dari server','No data from server yet'],['Server klaim atau alamat belum diatur','Claim server or address not set'],['Server klaim belum diatur','Claim server not set'],['Server tidak bisa dihubungi','Cannot reach server'],['Server klaim error','Claim server error'],['Tanda tangan salah','Invalid signature'],['Satu node per jaringan/IP','One node per network/IP'],['Batas airdrop harian habis','Daily airdrop limit reached'],['Gagal kirim, kolam mungkin kosong','Send failed, pool may be empty'],['Node belum tersinkron','Node not synced'],['menit lagi','minutes left'],['Tunggu','Wait']];
 function S(m){m=String(m);if(L=='en')EN.forEach(function(p){m=m.split(p[0]).join(p[1])});return m}
 function paint(){document.documentElement.setAttribute('data-theme',D);document.documentElement.lang=L;$('lg').textContent=L.toUpperCase().replace('ID','IN');$('th').textContent=D=='dark'?'Dark':'Light';
  [].forEach.call(document.querySelectorAll('[data-en]'),function(e){var p=e.tagName=='INPUT'?'placeholder':'textContent';if(e.dataset.id===undefined)e.dataset.id=e[p];e[p]=T(e.dataset.id,e.dataset.en)});
@@ -67,7 +67,7 @@ function cli(){var a=[].slice.call(arguments);return new Promise(function(r){q[+
 function srv(p){return new Promise(function(r){q[++n]=function(x){r(JSON.parse(x.s))};N.server(n,p)})}
 function show(d){if(!d||d.error){$('ai').textContent=S(d?d.error:'Belum ada data dari server');$('cl').disabled=true;return}
  var v=Number(d.balance)||0;$('ab').textContent=v.toFixed(2)+' NUX';$('am1').textContent=Math.min(Math.round(v*1e8),1000000).toLocaleString('id-ID')+' nusan';$('ai').textContent=S(d.message||'Klaim bisa mulai 0,01 NUX');$('cl').disabled=v<0.01}
-var M=Number(N.get('method'))||0,ELNUX_SIAP=false;
+var M=Number(N.get('method'))||0,ELNUX_SIAP=true;
 function pick(m){M=m;N.set('method',String(m));[0,1,2].forEach(function(i){$('p'+i).style.display=i==m?'':'none';$('m'+i).className=i==m?'on':''});label()}
 function label(){$('cl').textContent=[T('Klaim On-chain','Claim On-chain'),ELNUX_SIAP?T('Klaim ke ELNUX','Claim to ELNUX'):T('Klaim ELNUX segera dibuka','ELNUX claim opening soon'),T('Klaim ke NuKids','Claim to NuKids')][M]}
 /* lnurl1 / user@domain = NuKids, lnnu = invoice ELNUX */
