@@ -37,6 +37,9 @@ nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--c);bord
 <button data-en="Create wallet" onclick="mk()" id="mk">Buat wallet</button><button data-en="Copy address" onclick="N.copy(N.get('ad'))">Salin alamat</button>
 <input id="to" data-en="Destination address" placeholder="Alamat tujuan"><input id="am" data-en="Amount NUX" type="number" inputmode="decimal" placeholder="Jumlah NUX"><button data-en="Send" onclick="send()">Kirim</button>
 </div>
+<div class="c"><span data-en="Import wallet">Impor wallet</span>
+<input id="wif" type="password" autocomplete="off" data-en="Private key (WIF)" placeholder="Private key (WIF)"><button data-en="Import private key" onclick="impk()">Impor private key</button><button data-en="Import from backup file" onclick="impf()">Impor dari file cadangan</button>
+<small data-en="Node must be synced. Scanning can take a while, keep the app open.">Node harus tersinkron. Pemindaian bisa lama, jangan tutup aplikasi.</small></div>
 <div class="c"><span data-en="Awaiting confirmation">Menunggu konfirmasi</span><b class="big" id="pt">–</b><div id="pl"></div></div>
 <div class="c"><span data-en="Transaction history">Riwayat transaksi</span><div id="hl"></div><small data-en="Tap a transaction to copy its TXID">Ketuk transaksi untuk menyalin TXID</small></div>
 </main>
@@ -93,6 +96,21 @@ async function mk(){var r=await cli('-named','createwallet','wallet_name=utama',
 async function send(){var a=$('to').value.trim(),v=Number($('am').value);if(!a||!(v>0)||!confirm(T('Kirim ','Send ')+v+T(' NUX ke ',' NUX to ')+a+'?'))return;
  var r=await cli('sendtoaddress',a,v.toFixed(8));alert(r.ok?T('Terkirim. TXID: ','Sent. TXID: ')+r.s:r.s);if(r.ok)$('to').value=$('am').value=''}
 function backup(){N.backup()}
+/* pastikan node tersinkron dan wallet "utama" terbuka sebelum impor */
+async function siap(){var r=await cli('getblockchaininfo');var c=r.ok&&JSON.parse(r.s);
+ if(!c||c.initialblockdownload||c.blocks<c.headers-1){alert(T('Nyalakan node dan tunggu sampai tersinkron','Start the node and wait until it is synced'));return false}
+ r=await cli('loadwallet','utama');if(r.ok||/already/i.test(r.s))return true;
+ r=await cli('-named','createwallet','wallet_name=utama','load_on_startup=true');if(!r.ok)alert(r.s);return r.ok}
+/* tawarkan alamat legacy hasil impor sebagai alamat wallet dan klaim */
+async function pakai(label){var r=await cli('getaddressesbylabel',label),list=r.ok?Object.keys(JSON.parse(r.s)):[],old=N.get('ad');
+ for(var i=0;i<list.length;i++){if(list[i]==old)continue;var x=await cli('getaddressinfo',list[i]),j=x.ok&&JSON.parse(x.s);if(!j||j.isscript||j.iswitness)continue;
+  if(!old||confirm(T('Pakai alamat impor ini untuk wallet dan klaim?\n','Use this imported address for wallet and claims?\n')+list[i]+T('\n\nSaldo klaim yang sudah terkumpul tetap di alamat lama.','\n\nAccumulated claim balance stays with the old address.'))){N.set('ad',list[i]);break}}
+ if(!N.get('ad')){r=await cli('getnewaddress','airdrop','legacy');if(r.ok)N.set('ad',r.s)}
+ tick();hist();if(N.get('url'))show(await srv('heartbeat'))}
+async function impk(){var k=$('wif').value.trim();if(!k)return alert(T('Isi private key dulu','Enter the private key first'));if(!await siap())return;
+ $('wif').value='';var label='impor-'+Date.now();alert(T('Mengimpor dan memindai blok. Jangan tutup aplikasi, tunggu pesan berikutnya.','Importing and scanning blocks. Keep the app open and wait for the next message.'));
+ var r=await cli('-rpcclienttimeout=0','importprivkey',k,label,'true');if(!r.ok)return alert(r.s);alert(T('Private key berhasil diimpor','Private key imported'));pakai(label)}
+async function impf(){if(await siap())N.restore()}
 async function stop(){N.stop();await cli('stop')}
 function claims(){try{return JSON.parse(N.get('claims')||'[]')}catch(e){return[]}}
 function row(box,title,info,id,out){var d=document.createElement('div');d.className='tx'+(out?' out':'');var b=document.createElement('b'),m=document.createElement('small');b.textContent=title;m.textContent=info+' · '+id.slice(0,16)+'…';d.appendChild(b);d.appendChild(m);d.onclick=function(){N.copy(id);alert(T('TXID disalin','TXID copied'))};box.appendChild(d)}
