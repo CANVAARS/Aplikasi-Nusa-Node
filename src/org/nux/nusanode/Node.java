@@ -41,19 +41,30 @@ public class Node extends Service {
     }catch(Exception e){ return "{\"error\":\"Server tidak bisa dihubungi\"}"; } }
   public IBinder onBind(Intent i){return null;}
   public int onStartCommand(Intent i,int f,int id){
-    startForeground(1,new Notification.Builder(this).setSmallIcon(android.R.drawable.stat_notify_sync).setContentTitle("Nusa Node berjalan")
+    startForeground(1,new Notification.Builder(this).setSmallIcon(getResources().getIdentifier("ic_notif","drawable",getPackageName())).setContentTitle("Nusa Node berjalan")
       .setContentIntent(PendingIntent.getActivity(this,0,new Intent(this,Main.class),67108864)).build());
     if(wl==null){ wl=((PowerManager)getSystemService(POWER_SERVICE)).newWakeLock(1,"nux"); wl.acquire(); }
     on=true; new Thread(new Runnable(){public void run(){ launch(); }}).start();
     if(beat==null||!beat.isAlive()){ beat=new Thread(new Runnable(){public void run(){
       while(on){ try{ Thread.sleep(300000); }catch(InterruptedException e){ return; } if(on) call(Node.this,"heartbeat"); } }}); beat.start(); }
     return START_STICKY; }
+  /* node hanya sesekali menulis ke disk; paksa simpan agar tidak mengulang dari awal bila dipaksa berhenti.
+     gettxoutsetinfo menulis seluruh data chain ke disk sebelum menghitung. */
+  static void jaga(final android.content.Context c,final java.lang.Process q){ new Thread(new Runnable(){public void run(){
+    int simpan=0; long waktu=0; boolean sinkron=false;
+    while(true){ try{ Thread.sleep(30000); }catch(InterruptedException e){ return; }
+      try{ q.exitValue(); return; }catch(IllegalThreadStateException e){}
+      try{ String[] r=cli(c,"getblockchaininfo"); if(!r[0].equals("0")) continue;
+        org.json.JSONObject i=new org.json.JSONObject(r[1]); int h=i.getInt("blocks"); boolean s=!i.getBoolean("initialblockdownload")&&h>=i.getInt("headers")-1;
+        if(h>simpan&&((s&&!sinkron)||System.currentTimeMillis()-waktu>300000)){
+          if(cli(c,"-rpcclienttimeout=0","gettxoutsetinfo","none")[0].equals("0")){ simpan=h; waktu=System.currentTimeMillis(); sinkron=s; } }
+      }catch(Exception e){} } }}).start(); }
   synchronized void launch(){
     if(p!=null) try{ p.exitValue(); }catch(IllegalThreadStateException e){ return; }
     List<String> a=new ArrayList<String>(Arrays.asList("-server","-prune=550","-dbcache=100","-printtoconsole=0"));
     for(String s:new String[]{"seed.nusachain.org","seednx.taobot.org","seedns.taobot.org"})
       try{ for(InetAddress n:InetAddress.getAllByName(s)) a.add("-addnode="+n.getHostAddress()); }catch(Exception e){}
     if(!on) return;
-    try{ p=pb(this,"libnusacoind.so",a).start(); drain(p,new File(getFilesDir(),"start.log")); }catch(Exception e){} }
+    try{ p=pb(this,"libnusacoind.so",a).start(); drain(p,new File(getFilesDir(),"start.log")); jaga(getApplicationContext(),p); }catch(Exception e){} }
   public void onDestroy(){ on=false; if(beat!=null) beat.interrupt(); if(wl!=null) wl.release(); }
 }
