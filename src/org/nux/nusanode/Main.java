@@ -50,6 +50,7 @@ public class Main extends Activity {
   void msg(final String m){ runOnUiThread(new Runnable(){public void run(){
     new android.app.AlertDialog.Builder(Main.this).setMessage(m).setPositiveButton("OK",null).show(); }}); }
   protected void onActivityResult(int req,int res,final Intent i){
+    if(req==8){ if(res==RESULT_OK&&i!=null&&i.getData()!=null) impor(i.getData()); return; }
     if(req!=7) return; final File f=new File(Node.prefs(this).getString("tmp",""));
     final android.net.Uri u=res==RESULT_OK&&i!=null?i.getData():null;
     new Thread(new Runnable(){public void run(){
@@ -58,6 +59,17 @@ public class Main extends Activity {
         msg(tr("Cadangan tersimpan. File ini berisi private key, jaga kerahasiaannya.","Backup saved. It contains private keys, keep it secret.")); }catch(Exception e){ msg(tr("Gagal menyimpan: ","Save failed: ")+e.getMessage()); }
       else msg(tr("Cadangan dibatalkan, tidak ada file yang disimpan.","Backup cancelled, no file saved."));
       f.delete(); }}).start(); }
+  void impor(final android.net.Uri u){
+    final ProgressDialog d=ProgressDialog.show(this,null,tr("Mengimpor dan memindai blok. Jangan tutup aplikasi.","Importing and scanning blocks. Keep the app open."),true,false);
+    new Thread(new Runnable(){public void run(){ File f=new File(getFilesDir(),"impor.tmp"); String[] r;
+      try{ InputStream in=getContentResolver().openInputStream(u); OutputStream o=new FileOutputStream(f);
+        byte[] b=new byte[4096]; int n; long total=0; while((n=in.read(b))>0){ total+=n; if(total>20000000) throw new IOException("File > 20 MB"); o.write(b,0,n); } o.close(); in.close();
+        r=Node.cli(Main.this,"-rpcclienttimeout=0","importwallet",f.getPath());
+      }catch(Exception e){ r=new String[]{"1",e.getMessage()}; }
+      f.delete(); final boolean ok=r[0].equals("0");
+      msg(ok?tr("Impor file cadangan selesai","Backup file imported"):tr("Impor gagal: ","Import failed: ")+r[1]);
+      runOnUiThread(new Runnable(){public void run(){ try{ d.dismiss(); }catch(Exception e){} if(ok) w.evaluateJavascript("pakai('airdrop')",null); }});
+    }}).start(); }
   int build(){ try{ return getPackageManager().getPackageInfo(getPackageName(),0).versionCode; }catch(Exception e){ return 0; } }
   /* v1.2.3 -> 10203, sama dengan rumus di build.yml */
   static int kode(String tag){ String[] p=tag.replaceFirst("^[vV]","").split("-")[0].split("\\.");
@@ -97,6 +109,9 @@ public class Main extends Activity {
     @JavascriptInterface public void stop(){ Node.on=false; stopService(new Intent(Main.this,Node.class)); }
     @JavascriptInterface public String get(String k){ return Node.prefs(Main.this).getString(k,""); }
     @JavascriptInterface public void set(String k,String v){ Node.prefs(Main.this).edit().putString(k,v).apply(); }
+    @JavascriptInterface public void restore(){ runOnUiThread(new Runnable(){public void run(){
+      try{ startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),8); }
+      catch(Exception e){ msg(tr("Pemilih file tidak tersedia di HP ini","No file picker on this phone")); } }}); }
     @JavascriptInterface public void backup(){ new Thread(new Runnable(){public void run(){
       final String name="cadangan-nusanode-"+System.currentTimeMillis()+".txt"; File f=new File(getFilesDir(),name);
       String[] r=Node.cli(Main.this,"dumpwallet",f.getPath()); if(!r[0].equals("0")){ msg(r[1]); return; }
