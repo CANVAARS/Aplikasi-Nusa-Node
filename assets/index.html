@@ -1,51 +1,61 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{color-scheme:light dark;--bg:#eef9e9;--c:#fff;--t:#0d2a0b;--a:#128a0c;--y:#ffc61a}
-@media(prefers-color-scheme:dark){:root{--bg:#081806;--c:#10260d;--t:#ecf9e8}}
+:root{color-scheme:light;--bg:#eef9ef;--c:#fff;--t:#0d2a12;--a:#178a27;--y:#e3c557}
+:root[data-theme=dark]{color-scheme:dark;--bg:#07180a;--c:#0f2614;--t:#e9f9ec}
 body{margin:0;padding:0 14px 14px;font-family:sans-serif;background:var(--bg);color:var(--t)}
-header{margin:0 -14px 14px;padding:10px;text-align:center;background:linear-gradient(#0b6b07,#15960f);border-bottom:5px solid var(--y)}
-header img{width:150px;height:150px;background:#fff;border-radius:50%}
+header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;margin:0 -14px 14px;padding:10px 12px;background:#24b035;color:#fff;border-bottom:4px solid var(--y)}
+header img{width:40px;height:40px}header h1{flex:1;margin:0;font-size:19px}
+header button{width:auto;margin:0;padding:8px 12px;border:1.5px solid #fff;background:#0d6b1b;border-radius:20px;font-size:13px}
 .c{background:var(--c);border:2px solid #15960f40;border-radius:18px;padding:16px;margin-bottom:12px}
 button,input{box-sizing:border-box;width:100%;padding:13px;margin-top:8px;border-radius:14px;font-size:15px}
 button{border:0;background:var(--a);color:#fff;font-weight:bold}button:disabled{opacity:.4}#cl{background:var(--y);color:#27200a}
 input{border:1.5px solid #15960f80;background:var(--c);color:var(--t)}
 b.big{display:block;font-size:26px;margin:6px 0;color:var(--a)}p{word-break:break-all;margin:6px 0}small{opacity:.75}progress{width:100%;accent-color:#15960f}
 </style>
-<header><img src="logo.png" alt="Nusa Node"></header>
-<div class="c"><b id="st">Node belum aktif</b><progress id="pg" value="0" max="1"></progress><small id="bk"></small>
-<button onclick="N.start()">Mulai node</button><button onclick="stop()">Hentikan node</button></div>
-<div class="c">Airdrop 0,01 NUX per jam aktif<b class="big" id="ab">–</b><small id="ai">Server klaim belum diatur</small>
-<button id="cl" disabled onclick="claim()">Klaim Airdrop</button>
-<input id="url" placeholder="https://alamat-server-klaim"><button onclick="save()">Simpan server</button></div>
-<div class="c">Saldo wallet<b class="big" id="bal">–</b><p id="ad"></p>
-<button onclick="mk()" id="mk">Buat wallet</button><button onclick="N.copy(N.get('ad'))">Salin alamat</button>
-<input id="to" placeholder="Alamat tujuan"><input id="am" type="number" inputmode="decimal" placeholder="Jumlah NUX"><button onclick="send()">Kirim</button>
-<button onclick="backup()">Cadangkan wallet</button></div>
-<div class="c"><small id="ver"></small><button onclick="N.update()">Cek update</button></div>
+<header><img src="logo.png" alt=""><h1>Nusa Node</h1><button id="lg" onclick="tl()"></button><button id="th" onclick="tt()"></button></header>
+<div class="c"><b id="st">Node</b><progress id="pg" value="0" max="1"></progress><small id="bk"></small>
+<button data-en="Start node" onclick="N.start()">Mulai node</button><button data-en="Stop node" onclick="stop()">Hentikan node</button></div>
+<div class="c"><span data-en="Airdrop 0.01 NUX per active hour">Airdrop 0,01 NUX per jam aktif</span><b class="big" id="ab">–</b><small id="ai">Server klaim belum diatur</small>
+<button id="cl" data-en="Claim Airdrop" disabled onclick="claim()">Klaim Airdrop</button>
+<input id="url" data-en="https://claim-server-address" placeholder="https://alamat-server-klaim"><button data-en="Save server" onclick="save()">Simpan server</button></div>
+<div class="c"><span data-en="Wallet balance">Saldo wallet</span><b class="big" id="bal">–</b><p id="ad"></p>
+<button data-en="Create wallet" onclick="mk()" id="mk">Buat wallet</button><button data-en="Copy address" onclick="N.copy(N.get('ad'))">Salin alamat</button>
+<input id="to" data-en="Destination address" placeholder="Alamat tujuan"><input id="am" data-en="Amount NUX" type="number" inputmode="decimal" placeholder="Jumlah NUX"><button data-en="Send" onclick="send()">Kirim</button>
+<button data-en="Back up wallet" onclick="backup()">Cadangkan wallet</button></div>
+<div class="c"><small id="ver"></small><button data-en="Check for update" onclick="N.update()">Cek update</button></div>
 <script>
 var n=0,q={},busy=false;
 function $(i){return document.getElementById(i)}
+var L=N.get('lang')||'id',D=N.get('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
+function T(i,e){return L=='en'?e:i}
+var EN=[['Klaim bisa mulai','Claim available from'],['Saldo klaim belum','Claim balance below'],['Belum ada data dari server','No data from server yet'],['Server klaim atau alamat belum diatur','Claim server or address not set'],['Server klaim belum diatur','Claim server not set'],['Server tidak bisa dihubungi','Cannot reach server'],['Tanda tangan salah','Invalid signature'],['Satu node per jaringan/IP','One node per network/IP'],['Batas airdrop harian habis','Daily airdrop limit reached'],['Gagal kirim, kolam mungkin kosong','Send failed, pool may be empty'],['Node belum tersinkron','Node not synced'],['menit lagi','minutes left'],['Tunggu','Wait']];
+function S(m){m=String(m);if(L=='en')EN.forEach(function(p){m=m.split(p[0]).join(p[1])});return m}
+function paint(){document.documentElement.setAttribute('data-theme',D);document.documentElement.lang=L;$('lg').textContent=L.toUpperCase().replace('ID','IN');$('th').textContent=D=='dark'?'Dark':'Light';
+ [].forEach.call(document.querySelectorAll('[data-en]'),function(e){var p=e.tagName=='INPUT'?'placeholder':'textContent';if(e.dataset.id===undefined)e.dataset.id=e[p];e[p]=T(e.dataset.id,e.dataset.en)});
+ $('ver').textContent=N.version().replace('Versi',T('Versi','Version'))}
+function tl(){L=L=='en'?'id':'en';N.set('lang',L);paint();var l=N.get('last');if(l)show(JSON.parse(l));else $('ai').textContent=T('Server klaim belum diatur','Claim server not set');tick()}
+function tt(){D=D=='dark'?'light':'dark';N.set('theme',D);paint()}
 function cb(i,ok,b){q[i]({ok:ok,s:decodeURIComponent(escape(atob(b)))});delete q[i]}
 function cli(){var a=[].slice.call(arguments);return new Promise(function(r){q[++n]=r;N.cli(n,JSON.stringify(a))})}
 function srv(p){return new Promise(function(r){q[++n]=function(x){r(JSON.parse(x.s))};N.server(n,p)})}
-function show(d){if(!d||d.error){$('ai').textContent=d?d.error:'Belum ada data dari server';$('cl').disabled=true;return}
- var v=Number(d.balance)||0;$('ab').textContent=v.toFixed(2)+' NUX';$('ai').textContent=d.message||'Klaim bisa mulai 0,01 NUX';$('cl').disabled=v<0.01}
-async function claim(){$('cl').disabled=true;var d=await srv('claim');if(d.txid)alert('Terkirim. TXID: '+d.txid);else alert(d.error||d.message||'Klaim gagal');show(await srv('heartbeat'))}
-async function save(){var u=$('url').value.trim();if(u.indexOf('https://')!==0)return alert('Alamat harus diawali https://');N.set('url',u);N.set('last','');show(await srv('heartbeat'))}
+function show(d){if(!d||d.error){$('ai').textContent=S(d?d.error:'Belum ada data dari server');$('cl').disabled=true;return}
+ var v=Number(d.balance)||0;$('ab').textContent=v.toFixed(2)+' NUX';$('ai').textContent=S(d.message||'Klaim bisa mulai 0,01 NUX');$('cl').disabled=v<0.01}
+async function claim(){$('cl').disabled=true;var d=await srv('claim');if(d.txid)alert(T('Terkirim. TXID: ','Sent. TXID: ')+d.txid);else alert(S(d.error||d.message||T('Klaim gagal','Claim failed')));show(await srv('heartbeat'))}
+async function save(){var u=$('url').value.trim();if(u.indexOf('https://')!==0)return alert(T('Alamat harus diawali https://','Address must start with https://'));N.set('url',u);N.set('last','');show(await srv('heartbeat'))}
 async function mk(){var r=await cli('-named','createwallet','wallet_name=utama','load_on_startup=true');
  if(!r.ok){r=await cli('loadwallet','utama');if(!r.ok&&!/already/i.test(r.s))return alert(r.s)}
  if(!N.get('ad')){r=await cli('getnewaddress','airdrop','legacy');if(!r.ok)return alert(r.s);N.set('ad',r.s)}tick();if(N.get('url'))show(await srv('heartbeat'))}
-async function send(){var a=$('to').value.trim(),v=Number($('am').value);if(!a||!(v>0)||!confirm('Kirim '+v+' NUX ke '+a+'?'))return;
- var r=await cli('sendtoaddress',a,v.toFixed(8));alert(r.ok?'Terkirim. TXID: '+r.s:r.s);if(r.ok)$('to').value=$('am').value=''}
+async function send(){var a=$('to').value.trim(),v=Number($('am').value);if(!a||!(v>0)||!confirm(T('Kirim ','Send ')+v+T(' NUX ke ',' NUX to ')+a+'?'))return;
+ var r=await cli('sendtoaddress',a,v.toFixed(8));alert(r.ok?T('Terkirim. TXID: ','Sent. TXID: ')+r.s:r.s);if(r.ok)$('to').value=$('am').value=''}
 function backup(){N.backup()}
 async function stop(){N.stop();await cli('stop')}
 async function tick(){$('ad').textContent=N.get('ad');$('mk').style.display=N.get('ad')?'none':'';if(busy)return;busy=true;
  var r=await cli('getblockchaininfo');
- if(!r.ok){$('st').textContent='Node belum aktif / sedang memuat';$('bk').textContent=''}
- else{var c=JSON.parse(r.s),p=await cli('getconnectioncount');$('st').textContent=(c.initialblockdownload?'Sinkronisasi':'Tersinkron')+' · '+p.s+' peer';
-  $('pg').value=c.headers?c.blocks/c.headers:0;$('bk').textContent='Blok '+c.blocks+' / '+c.headers;
+ if(!r.ok){$('st').textContent=T('Node belum aktif / sedang memuat','Node off / loading');$('bk').textContent=''}
+ else{var c=JSON.parse(r.s),p=await cli('getconnectioncount');$('st').textContent=(c.initialblockdownload?T('Sinkronisasi','Syncing'):T('Tersinkron','Synced'))+' · '+p.s+' peer';
+  $('pg').value=c.headers?c.blocks/c.headers:0;$('bk').textContent=T('Blok ','Block ')+c.blocks+' / '+c.headers;
   var b=await cli('getbalance');if(b.ok)$('bal').textContent=b.s+' NUX'}
  busy=false}
-$('ver').textContent=N.version();$('url').value=N.get('url');var l=N.get('last');if(l)show(JSON.parse(l));tick();setInterval(tick,5000);
+paint();$('url').value=N.get('url');var l=N.get('last');if(l)show(JSON.parse(l));tick();setInterval(tick,5000);
 setInterval(function(){var l=N.get('last');if(l)show(JSON.parse(l))},60000);
 </script>

@@ -9,6 +9,7 @@ public class Main extends Activity {
     w.loadUrl("file:///android_asset/index.html"); setContentView(w); checkUpdate(false); }
   void back(final int id,final boolean ok,final String s){ runOnUiThread(new Runnable(){public void run(){
     try{ w.evaluateJavascript("cb("+id+","+ok+",'"+Base64.encodeToString(s.getBytes("UTF-8"),2)+"')",null); }catch(Exception e){} }}); }
+  String tr(String id,String en){ return "en".equals(Node.prefs(this).getString("lang","id"))?en:id; }
   void msg(final String m){ runOnUiThread(new Runnable(){public void run(){
     new android.app.AlertDialog.Builder(Main.this).setMessage(m).setPositiveButton("OK",null).show(); }}); }
   protected void onActivityResult(int req,int res,final Intent i){
@@ -17,13 +18,13 @@ public class Main extends Activity {
     new Thread(new Runnable(){public void run(){
       if(u!=null) try{ InputStream in=new FileInputStream(f); OutputStream o=getContentResolver().openOutputStream(u);
         byte[] b=new byte[4096]; int n; while((n=in.read(b))>0) o.write(b,0,n); o.close(); in.close();
-        msg("Cadangan tersimpan. File ini berisi private key, jaga kerahasiaannya."); }catch(Exception e){ msg("Gagal menyimpan: "+e.getMessage()); }
-      else msg("Cadangan dibatalkan, tidak ada file yang disimpan.");
+        msg(tr("Cadangan tersimpan. File ini berisi private key, jaga kerahasiaannya.","Backup saved. It contains private keys, keep it secret.")); }catch(Exception e){ msg(tr("Gagal menyimpan: ","Save failed: ")+e.getMessage()); }
+      else msg(tr("Cadangan dibatalkan, tidak ada file yang disimpan.","Backup cancelled, no file saved."));
       f.delete(); }}).start(); }
   int build(){ try{ return getPackageManager().getPackageInfo(getPackageName(),0).versionCode; }catch(Exception e){ return 0; } }
-  /* "v1.2.3" -> 10203, rumus yang sama dengan versionCode di workflow */
-  static int kode(String tag){ String[] p=tag.replaceFirst("^[vV]","").split("-")[0].split("\\."); int k=0;
-    for(int i=0;i<3;i++) k=k*100+(i<p.length?Integer.parseInt(p[i]):0); return k; }
+  /* v1.2.3 -> 10203, sama dengan rumus di build.yml */
+  static int kode(String tag){ String[] p=tag.replaceFirst("^[vV]","").split("-")[0].split("\\.");
+    int c=0; for(int i=0;i<3;i++) c=c*100+(i<p.length?Integer.parseInt(p[i]):0); return c; }
   void checkUpdate(final boolean manual){ new Thread(new Runnable(){public void run(){
     try{ BufferedReader a=new BufferedReader(new InputStreamReader(getAssets().open("repo.txt"))); String repo=a.readLine().trim(); a.close();
       java.net.HttpURLConnection h=(java.net.HttpURLConnection)new java.net.URL("https://api.github.com/repos/"+repo+"/releases/latest").openConnection();
@@ -32,14 +33,14 @@ public class Main extends Activity {
       JSONObject j=new JSONObject(Node.read(h.getInputStream())); final String tag=j.getString("tag_name");
       int latest=kode(tag); String url="";
       JSONArray as=j.getJSONArray("assets"); for(int i=0;i<as.length();i++){ String u=as.getJSONObject(i).getString("browser_download_url"); if(u.endsWith(".apk")) url=u; }
-      if(latest<=build()||!url.startsWith("https://github.com/")){ if(manual) msg("Aplikasi sudah versi terbaru"); return; }
+      if(latest<=build()||!url.startsWith("https://github.com/")){ if(manual) msg(tr("Aplikasi sudah versi terbaru","The app is up to date")); return; }
       final String link=url;
       runOnUiThread(new Runnable(){public void run(){ if(isFinishing()) return;
-        new android.app.AlertDialog.Builder(Main.this).setMessage("Update tersedia: "+tag+"\nPasang menimpa aplikasi ini, jangan uninstall.")
-          .setPositiveButton("Unduh",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int x){
-            try{ startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(link))); }catch(Exception e){ msg("Browser tidak ditemukan"); } }})
-          .setNegativeButton("Nanti",null).show(); }});
-    }catch(Exception e){ if(manual) msg("Gagal cek update: "+e.getMessage()); } }}).start(); }
+        new android.app.AlertDialog.Builder(Main.this).setMessage(tr("Update tersedia: ","Update available: ")+tag+tr("\nPasang menimpa aplikasi ini, jangan uninstall.","\nInstall over this app, do not uninstall."))
+          .setPositiveButton(tr("Unduh","Download"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int x){
+            try{ startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(link))); }catch(Exception e){ msg(tr("Browser tidak ditemukan","No browser found")); } }})
+          .setNegativeButton(tr("Nanti","Later"),null).show(); }});
+    }catch(Exception e){ if(manual) msg(tr("Gagal cek update: ","Update check failed: ")+e.getMessage()); } }}).start(); }
   class Bridge {
     @JavascriptInterface public String version(){ try{ return "Versi "+getPackageManager().getPackageInfo(getPackageName(),0).versionName; }catch(Exception e){ return ""; } }
     @JavascriptInterface public void update(){ checkUpdate(true); }
@@ -57,7 +58,7 @@ public class Main extends Activity {
       Node.prefs(Main.this).edit().putString("tmp",f.getPath()).apply();
       runOnUiThread(new Runnable(){public void run(){
         try{ startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain").putExtra(Intent.EXTRA_TITLE,name),7); }
-        catch(Exception e){ new File(getFilesDir(),name).delete(); msg("Pemilih file tidak tersedia di HP ini"); } }}); }}).start(); }
+        catch(Exception e){ new File(getFilesDir(),name).delete(); msg(tr("Pemilih file tidak tersedia di HP ini","No file picker on this phone")); } }}); }}).start(); }
     @JavascriptInterface public void copy(String s){ ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("nux",s)); }
   }
 }
