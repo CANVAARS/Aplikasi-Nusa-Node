@@ -6,7 +6,44 @@ public class Main extends Activity {
   public void onCreate(Bundle s){ super.onCreate(s); w=new WebView(this);
     w.getSettings().setJavaScriptEnabled(true); w.getSettings().setDomStorageEnabled(true);
     w.setWebChromeClient(new WebChromeClient()); w.addJavascriptInterface(new Bridge(),"N");
-    w.loadUrl("file:///android_asset/index.html"); setContentView(w); checkUpdate(false); }
+    w.loadUrl("file:///android_asset/index.html"); setContentView(w); registerReceiver(pasang,new IntentFilter(PASANG)); checkUpdate(false); }
+  protected void onDestroy(){ unregisterReceiver(pasang); super.onDestroy(); }
+  static final String PASANG="org.nux.nusanode.PASANG";
+  static volatile boolean mengunduh;
+  /* status dari pemasang Android: minta konfirmasi pengguna, batal, atau gagal */
+  final BroadcastReceiver pasang=new BroadcastReceiver(){ public void onReceive(Context c,Intent i){
+    int st=i.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS,-1);
+    if(st==android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION){
+      try{ startActivity((Intent)i.getParcelableExtra(Intent.EXTRA_INTENT)); }catch(Exception e){ msg(tr("Pemasang tidak bisa dibuka","Cannot open the installer")); } }
+    else if(st==android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED) msg(tr("Pemasangan dibatalkan","Installation cancelled"));
+    else if(st!=android.content.pm.PackageInstaller.STATUS_SUCCESS)
+      msg(tr("Gagal memasang: ","Install failed: ")+i.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE)); }};
+  /* unduh APK langsung ke sesi pemasang, tanpa browser dan tanpa izin penyimpanan */
+  void unduh(final String link){
+    if(mengunduh) return; mengunduh=true;
+    final ProgressDialog d=new ProgressDialog(this); d.setMessage(tr("Mengunduh update. Jangan tutup aplikasi.","Downloading update. Keep the app open."));
+    d.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL); d.setMax(100); d.setCancelable(false); d.show();
+    new Thread(new Runnable(){public void run(){
+      android.content.pm.PackageInstaller pi=getPackageManager().getPackageInstaller(); int id=-1;
+      try{ java.net.HttpURLConnection h=(java.net.HttpURLConnection)new java.net.URL(link).openConnection();
+        h.setConnectTimeout(15000); h.setReadTimeout(30000); h.setRequestProperty("User-Agent","NusaNode");
+        if(h.getResponseCode()!=200) throw new IOException("HTTP "+h.getResponseCode());
+        long size=h.getContentLength(), total=0;
+        android.content.pm.PackageInstaller.SessionParams sp=new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        sp.setAppPackageName(getPackageName()); id=pi.createSession(sp);
+        android.content.pm.PackageInstaller.Session s=pi.openSession(id);
+        try{ InputStream in=h.getInputStream(); OutputStream o=s.openWrite("apk",0,size>0?size:-1);
+          byte[] b=new byte[65536]; int n,last=-1;
+          while((n=in.read(b))>0){ o.write(b,0,n); total+=n; final int pct=size>0?(int)(total*100/size):0;
+            if(pct!=last){ last=pct; runOnUiThread(new Runnable(){public void run(){ d.setProgress(pct); }}); } }
+          if(size>0&&total!=size) throw new IOException(tr("Unduhan terputus","Download interrupted"));
+          s.fsync(o); o.close(); in.close();
+          s.commit(PendingIntent.getBroadcast(Main.this,id,new Intent(PASANG).setPackage(getPackageName()),PendingIntent.FLAG_UPDATE_CURRENT).getIntentSender());
+        } finally{ s.close(); }
+      }catch(Exception e){ if(id>=0) try{ pi.abandonSession(id); }catch(Exception x){}
+        msg(tr("Gagal mengunduh: ","Download failed: ")+e.getMessage()); }
+      mengunduh=false; runOnUiThread(new Runnable(){public void run(){ try{ d.dismiss(); }catch(Exception e){} }});
+    }}).start(); }
   void back(final int id,final boolean ok,final String s){ runOnUiThread(new Runnable(){public void run(){
     try{ w.evaluateJavascript("cb("+id+","+ok+",'"+Base64.encodeToString(s.getBytes("UTF-8"),2)+"')",null); }catch(Exception e){} }}); }
   String tr(String id,String en){ return "en".equals(Node.prefs(this).getString("lang","id"))?en:id; }
@@ -38,7 +75,7 @@ public class Main extends Activity {
       runOnUiThread(new Runnable(){public void run(){ if(isFinishing()) return;
         new android.app.AlertDialog.Builder(Main.this).setMessage(tr("Update tersedia: ","Update available: ")+tag+tr("\nPasang menimpa aplikasi ini, jangan uninstall.","\nInstall over this app, do not uninstall."))
           .setPositiveButton(tr("Unduh","Download"),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int x){
-            try{ startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(link))); }catch(Exception e){ msg(tr("Browser tidak ditemukan","No browser found")); } }})
+            unduh(link); }})
           .setNegativeButton(tr("Nanti","Later"),null).show(); }});
     }catch(Exception e){ if(manual) msg(tr("Gagal cek update: ","Update check failed: ")+e.getMessage()); } }}).start(); }
   class Bridge {
