@@ -48,6 +48,14 @@ public class Main extends Activity {
       try{ JSONArray a=new JSONArray(json); String[] x=new String[a.length()]; for(int i=0;i<x.length;i++) x[i]=a.getString(i);
         String[] r=Node.cli(Main.this,x); back(id,r[0].equals("0"),r[1]); }catch(Exception e){ back(id,false,e.toString()); } }}).start(); }
     @JavascriptInterface public void server(final int id,final String path){ new Thread(new Runnable(){public void run(){ back(id,true,Node.call(Main.this,path)); }}).start(); }
+    @JavascriptInterface public void serverLn(final int id,final String target){ new Thread(new Runnable(){public void run(){ back(id,true,Node.call(Main.this,"claim-ln",target)); }}).start(); }
+    @JavascriptInterface public String paste(){ try{ return ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip().getItemAt(0).coerceToText(Main.this).toString(); }catch(Exception e){ return ""; } }
+    @JavascriptInterface public boolean elnux(String nusan){ if(nusan.matches("[1-9][0-9]{0,8}")) try{ startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("elnux://terima?nominal="+nusan)).setPackage("org.nusacoin.elnux")); return true; }catch(Exception e){}
+      try{ Intent i=getPackageManager().getLaunchIntentForPackage("org.nusacoin.elnux");
+      if(i!=null){ startActivity(i); return true; } }catch(Exception e){} return false; }
+    /* buka halaman unduh resmi di browser */
+    @JavascriptInterface public void web(String app){ try{ startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://nusanian.github.io/"+("nukids".equals(app)?"nukids":"elnux")+"/"))); }
+      catch(Exception e){ msg(tr("Browser tidak ditemukan","No browser found")); } }
     @JavascriptInterface public void start(){ startService(new Intent(Main.this,Node.class)); }
     @JavascriptInterface public void stop(){ Node.on=false; stopService(new Intent(Main.this,Node.class)); }
     @JavascriptInterface public String get(String k){ return Node.prefs(Main.this).getString(k,""); }

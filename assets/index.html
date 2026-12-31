@@ -2,28 +2,54 @@
 <style>
 :root{color-scheme:light;--bg:#eef9ef;--c:#fff;--t:#0d2a12;--a:#178a27;--y:#e3c557}
 :root[data-theme=dark]{color-scheme:dark;--bg:#07180a;--c:#0f2614;--t:#e9f9ec}
-body{margin:0;padding:0 14px 14px;font-family:sans-serif;background:var(--bg);color:var(--t)}
+body{margin:0;padding:0 14px 76px;font-family:sans-serif;background:var(--bg);color:var(--t)}
 header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;margin:0 -14px 14px;padding:10px 12px;background:#24b035;color:#fff;border-bottom:4px solid var(--y)}
 header img{width:40px;height:40px}header h1{flex:1;margin:0;font-size:19px}
 header button{width:auto;margin:0;padding:8px 12px;border:1.5px solid #fff;background:#0d6b1b;border-radius:20px;font-size:13px}
 .c{background:var(--c);border:2px solid #15960f40;border-radius:18px;padding:16px;margin-bottom:12px}
 button,input{box-sizing:border-box;width:100%;padding:13px;margin-top:8px;border-radius:14px;font-size:15px}
-button{border:0;background:var(--a);color:#fff;font-weight:bold}button:disabled{opacity:.4}#cl{background:var(--y);color:#27200a}
+button{border:0;background:var(--a);color:#fff;font-weight:bold}button:disabled{opacity:.4}#cl{background:var(--y);color:#27200a}.m{display:flex;gap:6px}.m button{padding:12px 4px;font-size:14px;background:none;color:var(--t);border:2px solid var(--a)}.m button.on{background:var(--a);color:#fff}
 input{border:1.5px solid #15960f80;background:var(--c);color:var(--t)}
 b.big{display:block;font-size:26px;margin:6px 0;color:var(--a)}p{word-break:break-all;margin:6px 0}small{opacity:.75}progress{width:100%;accent-color:#15960f}
+.tx{border-top:1px solid #24b03540;padding:8px 0;word-break:break-all}.tx b{display:block;color:var(--a)}.tx.out b{color:#d0452f}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--c);border-top:2px solid #15960f40}nav button{flex:1;margin:0;border-radius:0;background:none;color:var(--t);opacity:.6;border-top:4px solid transparent}nav button.on{opacity:1;color:var(--a);border-top-color:var(--a)}#hl{max-height:280px;overflow-y:auto}
 </style>
 <header><img src="logo.png" alt=""><h1>Nusa Node</h1><button id="lg" onclick="tl()"></button><button id="th" onclick="tt()"></button></header>
+<main id="home">
 <div class="c"><b id="st">Node</b><progress id="pg" value="0" max="1"></progress><small id="bk"></small>
 <button data-en="Start node" onclick="N.start()">Mulai node</button><button data-en="Stop node" onclick="stop()">Hentikan node</button></div>
 <div class="c"><span data-en="Airdrop 0.01 NUX per active hour">Airdrop 0,01 NUX per jam aktif</span><b class="big" id="ab">–</b><small id="ai">Server klaim belum diatur</small>
-<button id="cl" data-en="Claim Airdrop" disabled onclick="claim()">Klaim Airdrop</button>
-<input id="url" data-en="https://claim-server-address" placeholder="https://alamat-server-klaim"><button data-en="Save server" onclick="save()">Simpan server</button></div>
+
+<p data-en="Choose how to receive:">Pilih cara menerima:</p>
+<div class="m"><button id="m0" onclick="pick(0)">On-chain</button><button id="m1" onclick="pick(1)">⚡ ELNUX</button><button id="m2" onclick="pick(2)">⚡ NuKids</button></div>
+<div id="p0"><p data-en="Can be claimed repeatedly, once every hour, with no limit on the number of claims. Sent to your Nusa Node wallet address. Recorded permanently on the blockchain, no other app needed. Needs block confirmations and has a network fee. Good for saving.">Bisa diklaim berulang tiap satu jam sekali, tanpa batas jumlah klaim. Dikirim ke alamat wallet Nusa Node. Tercatat permanen di blockchain, tanpa aplikasi lain. Perlu menunggu konfirmasi blok dan ada fee jaringan. Cocok untuk menyimpan.</p></div>
+<div id="p1"><p data-en="Lightning rules: 0.01 NUX per claim, once per recipient in each wave. Lightning wallet for small businesses. Arrives in seconds, near-zero fee. Each claim needs a new invoice. ELNUX must be installed with enough receiving capacity.">Aturan Lightning: 0,01 NUX per klaim, satu kali per penerima tiap gelombang. Dompet Lightning untuk UMKM. Sampai dalam hitungan detik, fee hampir nol. Tiap klaim perlu invoice baru. ELNUX harus terpasang dan punya kapasitas terima.</p>
+<p><b data-en="1. Open ELNUX, choose Receive. 2. Enter this amount. 3. Copy the invoice. 4. Return here and paste.">1. Buka ELNUX, pilih Terima. 2. Isi nominal di bawah. 3. Salin invoice. 4. Kembali ke sini, tempel.</b></p><b class="big" id="am1">–</b>
+<button data-en="Open ELNUX" onclick="openE()">Buka ELNUX</button><button data-en="Download ELNUX" onclick="N.web('elnux')">Unduh ELNUX</button><input id="inv" data-en="Invoice lnnu…" placeholder="Invoice lnnu…"><button data-en="Paste invoice" onclick="paste('inv')">Tempel invoice</button></div>
+<div id="p2"><p data-en="Lightning wallet for school children. Just paste the static QR text once, it can be reused. Arrives in seconds, near-zero fee. No invoice needed.">Dompet Lightning untuk anak sekolah. Cukup tempel isi QR Statis sekali, bisa dipakai berulang. Sampai dalam hitungan detik, fee hampir nol. Tanpa perlu membuat invoice.</p>
+<p data-en="0.01 NUX (1,000,000 nusan) per claim, once per recipient in each airdrop wave.">0,01 NUX (1.000.000 nusan) per klaim, satu kali per penerima di tiap gelombang airdrop.</p>
+<input id="nk" data-en="lnurl1… or user@domain" placeholder="lnurl1… atau user@domain"><button data-en="Paste static QR" onclick="paste('nk')">Tempel QR Statis</button><button data-en="Download NuKids" onclick="N.web('nukids')">Unduh NuKids</button></div>
+<button id="cl" disabled onclick="claim()"></button>
+</div>
+</main>
+<main id="wal" hidden>
 <div class="c"><span data-en="Wallet balance">Saldo wallet</span><b class="big" id="bal">–</b><p id="ad"></p>
 <button data-en="Create wallet" onclick="mk()" id="mk">Buat wallet</button><button data-en="Copy address" onclick="N.copy(N.get('ad'))">Salin alamat</button>
 <input id="to" data-en="Destination address" placeholder="Alamat tujuan"><input id="am" data-en="Amount NUX" type="number" inputmode="decimal" placeholder="Jumlah NUX"><button data-en="Send" onclick="send()">Kirim</button>
+</div>
+<div class="c"><span data-en="Awaiting confirmation">Menunggu konfirmasi</span><b class="big" id="pt">–</b><div id="pl"></div></div>
+<div class="c"><span data-en="Transaction history">Riwayat transaksi</span><div id="hl"></div><small data-en="Tap a transaction to copy its TXID">Ketuk transaksi untuk menyalin TXID</small></div>
+</main>
+<main id="set" hidden>
+<div class="c"><span data-en="Claim server">Server klaim</span>
+<input id="url" data-en="https://claim-server-address" placeholder="https://alamat-server-klaim"><button data-en="Save server" onclick="save()">Simpan server</button></div>
+<div class="c"><span data-en="Wallet backup">Cadangan wallet</span>
 <button data-en="Back up wallet" onclick="backup()">Cadangkan wallet</button></div>
 <div class="c"><small id="ver"></small><button data-en="Check for update" onclick="N.update()">Cek update</button></div>
+</main>
+<nav><button id="n0" class="on" data-en="Home" onclick="page(0)">Beranda</button><button id="n1" data-en="Wallet" onclick="page(1)">Wallet</button><button id="n2" data-en="Settings" onclick="page(2)">Pengaturan</button></nav>
 <script>
+function page(p){['home','wal','set'].forEach(function(m,i){$(m).hidden=i!=p;$('n'+i).className=i==p?'on':''});scrollTo(0,0)}
 var n=0,q={},busy=false;
 function $(i){return document.getElementById(i)}
 var L=N.get('lang')||'id',D=N.get('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
@@ -33,14 +59,33 @@ function S(m){m=String(m);if(L=='en')EN.forEach(function(p){m=m.split(p[0]).join
 function paint(){document.documentElement.setAttribute('data-theme',D);document.documentElement.lang=L;$('lg').textContent=L.toUpperCase().replace('ID','IN');$('th').textContent=D=='dark'?'Dark':'Light';
  [].forEach.call(document.querySelectorAll('[data-en]'),function(e){var p=e.tagName=='INPUT'?'placeholder':'textContent';if(e.dataset.id===undefined)e.dataset.id=e[p];e[p]=T(e.dataset.id,e.dataset.en)});
  $('ver').textContent=N.version().replace('Versi',T('Versi','Version'))}
-function tl(){L=L=='en'?'id':'en';N.set('lang',L);paint();var l=N.get('last');if(l)show(JSON.parse(l));else $('ai').textContent=T('Server klaim belum diatur','Claim server not set');tick()}
+function tl(){L=L=='en'?'id':'en';N.set('lang',L);paint();label();var l=N.get('last');if(l)show(JSON.parse(l));else $('ai').textContent=T('Server klaim belum diatur','Claim server not set');tick();hist()}
 function tt(){D=D=='dark'?'light':'dark';N.set('theme',D);paint()}
+
 function cb(i,ok,b){q[i]({ok:ok,s:decodeURIComponent(escape(atob(b)))});delete q[i]}
 function cli(){var a=[].slice.call(arguments);return new Promise(function(r){q[++n]=r;N.cli(n,JSON.stringify(a))})}
 function srv(p){return new Promise(function(r){q[++n]=function(x){r(JSON.parse(x.s))};N.server(n,p)})}
 function show(d){if(!d||d.error){$('ai').textContent=S(d?d.error:'Belum ada data dari server');$('cl').disabled=true;return}
- var v=Number(d.balance)||0;$('ab').textContent=v.toFixed(2)+' NUX';$('ai').textContent=S(d.message||'Klaim bisa mulai 0,01 NUX');$('cl').disabled=v<0.01}
-async function claim(){$('cl').disabled=true;var d=await srv('claim');if(d.txid)alert(T('Terkirim. TXID: ','Sent. TXID: ')+d.txid);else alert(S(d.error||d.message||T('Klaim gagal','Claim failed')));show(await srv('heartbeat'))}
+ var v=Number(d.balance)||0;$('ab').textContent=v.toFixed(2)+' NUX';$('am1').textContent=Math.min(Math.round(v*1e8),1000000).toLocaleString('id-ID')+' nusan';$('ai').textContent=S(d.message||'Klaim bisa mulai 0,01 NUX');$('cl').disabled=v<0.01}
+var M=Number(N.get('method'))||0,ELNUX_SIAP=false;
+function pick(m){M=m;N.set('method',String(m));[0,1,2].forEach(function(i){$('p'+i).style.display=i==m?'':'none';$('m'+i).className=i==m?'on':''});label()}
+function label(){$('cl').textContent=[T('Klaim On-chain','Claim On-chain'),ELNUX_SIAP?T('Klaim ke ELNUX','Claim to ELNUX'):T('Klaim ELNUX segera dibuka','ELNUX claim opening soon'),T('Klaim ke NuKids','Claim to NuKids')][M]}
+/* lnurl1 / user@domain = NuKids, lnnu = invoice ELNUX */
+function detect(s){s=String(s).trim().replace(/^lightning:/i,'');var l=s.toLowerCase();
+ if(/^lnurl1[02-9ac-hj-np-z]{20,}$/.test(l))return{type:'lnurl',v:l};
+ if(/^lnnu[0-9a-z]{20,}$/.test(l))return{type:'invoice',v:l};
+ if(/^[a-z0-9._+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(l))return{type:'address',v:l};return null}
+function paste(id){var s=N.paste(),d=detect(s);if(!d)return alert(T('Papan klip tidak berisi invoice lnnu, lnurl1, atau user@domain','Clipboard has no lnnu invoice, lnurl1 or user@domain'));
+ pick(d.type=='invoice'?1:2);$(d.type=='invoice'?'inv':'nk').value=d.v}
+function openE(){if(!N.elnux(String(Math.min(Math.round((parseFloat($('ab').textContent)||0)*1e8),1000000)))&&confirm(T('ELNUX belum terpasang. Buka halaman unduh?','ELNUX is not installed. Open the download page?')))N.web('elnux')}
+async function claim(){if(M==1&&!ELNUX_SIAP)return alert(T('Jalur ELNUX sedang diuji. Sementara pakai NuKids atau On-chain.','The ELNUX route is being tested. Use NuKids or On-chain for now.'));var t=null;if(M){t=detect($(M==1?'inv':'nk').value);
+  if(!t||(t.type=='invoice')!=(M==1))return alert(M==1?T('Tempel invoice lnnu dari ELNUX','Paste an lnnu invoice from ELNUX'):T('Tempel lnurl1… atau user@domain dari NuKids','Paste lnurl1… or user@domain from NuKids'));
+  if(!confirm(T('Kirim saldo klaim lewat Lightning ke:\n','Send claim balance over Lightning to:\n')+t.v.slice(0,40)+'…'))return;if(M==2)N.set('nk',t.v)}
+ $('cl').disabled=true;var d=await(t?srvLn(t.v):srv('claim'));
+ if(t){if(d.ok){if(M==1)$('inv').value='';alert(T('Terkirim lewat Lightning. Cek dompet tujuan.','Sent over Lightning. Check the destination wallet.'))}}
+ else if(d.txid){var c=claims();c.unshift({txid:d.txid,time:Math.floor(Date.now()/1000)});N.set('claims',JSON.stringify(c.slice(0,20)));var ids=JSON.parse(N.get('cids')||'{}');ids[d.txid]=1;N.set('cids',JSON.stringify(ids));hist();alert(T('Terkirim. TXID: ','Sent. TXID: ')+d.txid)}
+ if(!(t?d.ok:d.txid))alert(S(d.error||d.message||T('Klaim gagal','Claim failed')));show(await srv('heartbeat'))}
+function srvLn(x){return new Promise(function(r){q[++n]=function(y){r(JSON.parse(y.s))};N.serverLn(n,x)})}
 async function save(){var u=$('url').value.trim();if(u.indexOf('https://')!==0)return alert(T('Alamat harus diawali https://','Address must start with https://'));N.set('url',u);N.set('last','');show(await srv('heartbeat'))}
 async function mk(){var r=await cli('-named','createwallet','wallet_name=utama','load_on_startup=true');
  if(!r.ok){r=await cli('loadwallet','utama');if(!r.ok&&!/already/i.test(r.s))return alert(r.s)}
@@ -49,6 +94,21 @@ async function send(){var a=$('to').value.trim(),v=Number($('am').value);if(!a||
  var r=await cli('sendtoaddress',a,v.toFixed(8));alert(r.ok?T('Terkirim. TXID: ','Sent. TXID: ')+r.s:r.s);if(r.ok)$('to').value=$('am').value=''}
 function backup(){N.backup()}
 async function stop(){N.stop();await cli('stop')}
+function claims(){try{return JSON.parse(N.get('claims')||'[]')}catch(e){return[]}}
+function row(box,title,info,id,out){var d=document.createElement('div');d.className='tx'+(out?' out':'');var b=document.createElement('b'),m=document.createElement('small');b.textContent=title;m.textContent=info+' · '+id.slice(0,16)+'…';d.appendChild(b);d.appendChild(m);d.onclick=function(){N.copy(id);alert(T('TXID disalin','TXID copied'))};box.appendChild(d)}
+function when(t){return new Date(t*1000).toLocaleString(L=='en'?'en-GB':'id-ID')}
+var hb=false;
+async function hist(){if(hb)return;hb=true;try{var r=await cli('listtransactions','*','50'),c=claims(),list=[];
+ if(r.ok)list=JSON.parse(r.s).reverse();var seen={};list.forEach(function(x){seen[x.txid]=1});
+ if(r.ok){c=c.filter(function(x){return !seen[x.txid]});N.set('claims',JSON.stringify(c))}
+ var p=$('pl'),h=$('hl'),sum=0,n=0,isC=JSON.parse(N.get('cids')||'{}');p.textContent='';h.textContent='';
+ c.forEach(function(x){n++;row(p,T('Klaim airdrop','Airdrop claim'),T('Terkirim server, belum terlihat di node','Sent by server, not yet seen by node')+' · '+when(x.time),x.txid)});
+ list.forEach(function(x){var out=x.category=='send',k=x.confirmations,title=(isC[x.txid]&&!out?T('Klaim airdrop','Airdrop claim'):out?T('Kirim','Sent'):T('Terima','Received'))+' '+Number(x.amount).toFixed(8)+' NUX';
+  if(k===0){if(!out)sum+=x.amount;n++;row(p,title,when(x.time),x.txid,out)}
+  else row(h,title,(k<0?T('Batal / bentrok','Conflicted'):k+T(' konfirmasi',' confirmations'))+' · '+when(x.time),x.txid,out)});
+ $('pt').textContent=r.ok?'+'+sum.toFixed(8)+' NUX':'–';
+ if(!n)p.textContent=T('Tidak ada transaksi tertunda','No pending transactions');
+ if(!h.firstChild)h.textContent=r.ok?T('Belum ada riwayat','No history yet'):T('Node belum aktif','Node not running')}finally{hb=false}}
 async function tick(){$('ad').textContent=N.get('ad');$('mk').style.display=N.get('ad')?'none':'';if(busy)return;busy=true;
  var r=await cli('getblockchaininfo');
  if(!r.ok){$('st').textContent=T('Node belum aktif / sedang memuat','Node off / loading');$('bk').textContent=''}
@@ -56,6 +116,6 @@ async function tick(){$('ad').textContent=N.get('ad');$('mk').style.display=N.ge
   $('pg').value=c.headers?c.blocks/c.headers:0;$('bk').textContent=T('Blok ','Block ')+c.blocks+' / '+c.headers;
   var b=await cli('getbalance');if(b.ok)$('bal').textContent=b.s+' NUX'}
  busy=false}
-paint();$('url').value=N.get('url');var l=N.get('last');if(l)show(JSON.parse(l));tick();setInterval(tick,5000);
+if(!N.get('url'))N.set('url','https://claim.nusascan.site');$('nk').value=N.get('nk');pick(M);paint();$('url').value=N.get('url');var l=N.get('last');if(l)show(JSON.parse(l));tick();setInterval(tick,5000);hist();setInterval(hist,10000);
 setInterval(function(){var l=N.get('last');if(l)show(JSON.parse(l))},60000);
 </script>

@@ -20,13 +20,15 @@ public class Node extends Service {
       while((n=in.read(b))>0){ if(size>1000000){ o.close(); o=new FileOutputStream(f); size=0; } o.write(b,0,n); size+=n; } o.close(); }catch(Exception e){} }}).start(); }
   static SharedPreferences prefs(Context c){ return c.getSharedPreferences("n",0); }
   /* kirim heartbeat atau klaim yang ditandatangani kunci wallet */
-  static synchronized String call(Context c,String path){
+  static String call(Context c,String path){ return call(c,path,null); }
+  static synchronized String call(Context c,String path,String target){
     try{ String url=prefs(c).getString("url",""), ad=prefs(c).getString("ad","");
       if(!url.startsWith("https://")||ad.length()==0) return "{\"error\":\"Server klaim atau alamat belum diatur\"}";
       JSONObject j=new JSONObject(); long t=System.currentTimeMillis()/1000; String msg=path+"|"+ad+"|"+t;
       if(path.equals("heartbeat")){ String[] r=cli(c,"getblockchaininfo"); if(!r[0].equals("0")) return "{\"error\":\"Node belum aktif\"}";
         JSONObject i=new JSONObject(r[1]); j.put("blocks",i.getInt("blocks")); j.put("hash",i.getString("bestblockhash"));
         msg+="|"+i.getInt("blocks")+"|"+i.getString("bestblockhash"); }
+      if(target!=null){ j.put("target",target); msg+="|"+target; }
       String[] s=cli(c,"signmessage",ad,msg); if(!s[0].equals("0")) return "{\"error\":\"Gagal tanda tangan wallet\"}";
       j.put("address",ad); j.put("time",t); j.put("signature",s[1]);
       HttpURLConnection h=(HttpURLConnection)new URL(url.replaceAll("/+$","")+"/"+path).openConnection();
