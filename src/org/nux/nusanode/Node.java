@@ -32,10 +32,12 @@ public class Node extends Service {
       String[] s=cli(c,"signmessage",ad,msg); if(!s[0].equals("0")) return "{\"error\":\"Gagal tanda tangan wallet\"}";
       j.put("address",ad); j.put("time",t); j.put("signature",s[1]);
       HttpURLConnection h=(HttpURLConnection)new URL(url.replaceAll("/+$","")+"/"+path).openConnection();
-      h.setConnectTimeout(15000); h.setReadTimeout(30000); h.setDoOutput(true); h.setRequestProperty("Content-Type","application/json");
+      h.setConnectTimeout(15000); h.setReadTimeout(45000); h.setDoOutput(true); h.setRequestProperty("Content-Type","application/json");
       OutputStream o=h.getOutputStream(); o.write(j.toString().getBytes("UTF-8")); o.close();
-      String res=read(h.getResponseCode()<400?h.getInputStream():h.getErrorStream());
-      new JSONObject(res); prefs(c).edit().putString("last",res).apply(); return res;
+      int code=h.getResponseCode();
+      String res;
+      try{ res=read(code<400?h.getInputStream():h.getErrorStream()); new JSONObject(res); }
+      catch(Exception e){ return "{\"error\":\"Server klaim error (HTTP "+code+")\"}"; } prefs(c).edit().putString("last",res).apply(); return res;
     }catch(Exception e){ return "{\"error\":\"Server tidak bisa dihubungi\"}"; } }
   public IBinder onBind(Intent i){return null;}
   public int onStartCommand(Intent i,int f,int id){
